@@ -451,11 +451,28 @@
     });
   });
 
-  /* pause on hover/focus, resume on leave */
-  card.addEventListener('mouseenter', stopTimer);
-  card.addEventListener('mouseleave', startTimer);
+  /* pause on hover/focus, resume on leave — real mouse only.
+     On phones a tap fires a fake mouseenter with no mouseleave, which used to stop the carousel for good. */
+  card.addEventListener('pointerenter', function(e) { if (e.pointerType === 'mouse') stopTimer(); });
+  card.addEventListener('pointerleave', function(e) { if (e.pointerType === 'mouse') startTimer(); });
   card.addEventListener('focusin',  stopTimer);
   card.addEventListener('focusout', startTimer);
+
+  /* swipe left/right on touch screens */
+  var touchX = null, touchY = null;
+  card.addEventListener('touchstart', function(e) {
+    touchX = e.touches[0].clientX; touchY = e.touches[0].clientY;
+  }, { passive: true });
+  card.addEventListener('touchend', function(e) {
+    if (touchX === null) return;
+    var dx = e.changedTouches[0].clientX - touchX;
+    var dy = e.changedTouches[0].clientY - touchY;
+    touchX = touchY = null;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      goTo(dx < 0 ? (current + 1) % slides.length : (current - 1 + slides.length) % slides.length);
+    }
+    startTimer();
+  }, { passive: true });
 
   /* respect reduced motion: don't auto-rotate */
   var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
